@@ -11,6 +11,9 @@ import java.util.List;
 public class ballVision {
     private Limelight3A limelight;
     private Telemetry telemetry;
+    private double avgBlue;
+    private double avgGreen;
+    private double avgRed;
 
     public void init(HardwareMap hwMap, Telemetry telemetry)
     {
@@ -30,22 +33,32 @@ public class ballVision {
             double[] pythonOut = result.getPythonOutput();
 
             if (pythonOut != null && pythonOut.length >= 6) {
-                double avgRed = pythonOut[0];
-                double avgGreen = pythonOut[1];
-                double avgBlue = pythonOut[2];
-
-                double avgHue = pythonOut[3];
-                double avgSat = pythonOut[4];
-                double avgVal = pythonOut[5];
+                avgRed = pythonOut[0];
+                avgGreen = pythonOut[1];
+                avgBlue = pythonOut[2];
 
                 telemetry.addData("Avg RGB", "R: %.1f, G: %.1f, B: %.1f", avgRed, avgGreen, avgBlue);
-                telemetry.addData("Avg HSV", "H: %.1f, S: %.1f, V: %.1f", avgHue, avgSat, avgVal);
             }
         }
     }
 
-    public string getDetectedColor()
+    public String getDetectedBallColor()
     {
-        return "none";
+        if (avgRed > 90 && avgGreen > 100) // detect the yellow ball
+        {
+            return "yellow";
+        }
+        else if (avgRed > 110 && avgGreen < 90) // detect the red ball
+        {
+            return "red";
+        }
+        else if (avgRed < 90 && avgBlue > 60) // detect the blue ball
+        {
+            return "blue";
+        }
+        else
+        {
+            return null;
+        }
     }
 }

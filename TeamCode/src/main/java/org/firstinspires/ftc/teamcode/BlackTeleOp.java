@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode;
 
-import org.firstinspires.ftc.teamcode.mechanisms.mecanumDrive;
+import org.firstinspires.ftc.teamcode.mechanisms.*;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -53,6 +53,7 @@ public class BlackTeleOp extends OpMode {
     public int LAUNCHER_MIN_VELOCITY = 437 - 50; //2571 RPM
     double forward, strafe, rotate;
     private mecanumDrive drive;
+    private ballVision vision;
 
     // Code to run ONCE when the driver hits INIT
     @Override
@@ -69,6 +70,9 @@ public class BlackTeleOp extends OpMode {
         launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         launcher.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(40, 0, 0, 12.5));
         
+        vision = new ballVision();
+        vision.init(hardwareMap, telemetry);
+
         telemetry.addData("========", "INITIALIZED========");
     }
 
@@ -94,6 +98,10 @@ public class BlackTeleOp extends OpMode {
     @Override
     public void loop()
     {
+        // update ball vision
+        vision.update();
+        telemetry.addData("detected ball: ", vision.getDetectedBallColor());
+
         // Do the drive
         forward = -gamepad1.left_stick_y;
         strafe = gamepad1.left_stick_x;
