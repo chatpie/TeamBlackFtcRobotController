@@ -10,46 +10,65 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import org.firstinspires.ftc.teamcode.mechanisms.mecanumDrive;
-/*
-TO BE IMPLEMENTEDk,:
-Mecanum drive, left stick Y moves forwards, left stick X strafes, and right stick X rotates.
 
-*/
+
+/**
+ * Controls:
+ * 
+ * =======================
+ * =   RB    ==    LB    =    Bumpers
+ * =======================
+ * ==  RT   =====  LT  ==     Triggers
+ * ====  ==========  ====
+ * 
+ * ======================
+ * ========    ==========
+ * ========  Y ==========
+ * ==    ========    ====
+ * ==  X ========  B ====
+ * ========    ==========
+ * ========  A ==========
+ * ======================
+ * 
+ * 
+ * Right Bumper = Intake In
+ * Left Bumper = Intake Out
+ * 
+ * Right Trigger = Start Launcher
+ * Left Trigger = Put Launcher In Position
+ * 
+ * B = Reset Field Oriented Heading
+ * Y = Increase Launch Power
+ * X = Decrease Launch Power
+ */
+
 
 @TeleOp(name = "BlackTeleOp")
 public class BlackTeleOp extends OpMode {
-    // Code to run ONCE when the driver hits INIT
-    private DcMotorEx topBarrel;
-    private DcMotorEx bottomBarrel;
+    private DcMotorEx launcher;
     private DcMotor intake;
     private CRServo leftIntakeServo;
     private CRServo rightIntakeServo;
     public int LAUNCHER_TARGET_VELOCITY = 437; //2678 RPM
     public int LAUNCHER_MIN_VELOCITY = 437 - 50; //2571 RPM
-    double intakePower;
-    double forward,strafe, rotate;
+    double forward, strafe, rotate;
     private mecanumDrive drive;
 
-
+    // Code to run ONCE when the driver hits INIT
     @Override
     public void init()
     {
         drive = new mecanumDrive();
         drive.init(hardwareMap);
 
-        leftIntakeServo = hardwareMap.get(CRServo.class, "left_intake_servo");
-        rightIntakeServo = hardwareMap.get(CRServo.class, "right_intake_servo");
-        topBarrel = hardwareMap.get(DcMotorEx.class, "TopBarrel");
-        bottomBarrel = hardwareMap.get(DcMotorEx.class, "BottomBarrel");
+        leftIntakeServo = hardwareMap.get(CRServo.class, "leftIntake");
+        rightIntakeServo = hardwareMap.get(CRServo.class, "rightIntake");
+        leftIntakeServo.setDirection(DcMotorSimple.Direction.REVERSE);
 
-        topBarrel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        bottomBarrel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-
-        topBarrel.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(40, 0, 0, 12.5));
-        bottomBarrel.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(40, 0, 0, 12.5));
-
-        rightIntakeServo.setDirection(DcMotorSimple.Direction.REVERSE);
-
+        launcher = hardwareMap.get(DcMotorEx.class, "launcher");
+        launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        launcher.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(40, 0, 0, 12.5));
+        
         telemetry.addData("========", "INITIALIZED========");
     }
 
@@ -75,6 +94,7 @@ public class BlackTeleOp extends OpMode {
     @Override
     public void loop()
     {
+        // Do the drive
         forward = -gamepad1.left_stick_y;
         strafe = gamepad1.left_stick_x;
         rotate = gamepad1.right_stick_x;
@@ -83,26 +103,28 @@ public class BlackTeleOp extends OpMode {
         updateTargetVelocity();
         launch();
 
-        if (gamepad1.left_bumper)
+        // Controls the intake power based on the state of the bumpers being pressed
+        if (gamepad1.right_bumper)
         {
-            intakePower = 1 - gamepad1.left_trigger;
+            leftIntakeServo.setPower(1);
+            rightIntakeServo.setPower(1);
+        }
+        else if (gamepad1.left_bumper)
+        {
+            leftIntakeServo.setPower(-1);
+            rightIntakeServo.setPower(-1);
         }
         else
         {
-            intakePower = -gamepad1.left_trigger;
+            leftIntakeServo.setPower(0);
+            rightIntakeServo.setPower(0);
         }
 
-        leftIntakeServo.setPower(-intakePower);
-        rightIntakeServo.setPower(intakePower);
-
+        // If the player has pressed the B button then reset the field oriented drive heading
         if (gamepad1.b)
         {
             drive.resetIMUYaw();
         }
-
-        telemetry.addData("Top Barrel Velocity: ", topBarrel.getVelocity());
-        telemetry.addData("Bottom Barrel Velocity: ", bottomBarrel.getVelocity());
-
     }
 
     // Code to run ONCE after the driver hits STOP
@@ -111,18 +133,22 @@ public class BlackTeleOp extends OpMode {
     {
 
     }
-    void launch() {
-        if (gamepad1.right_bumper) {
-            topBarrel.setVelocity(LAUNCHER_TARGET_VELOCITY);
+
+    // Control the speed of the launcher with the state of if the right trigger is pressed
+    void launch()
+    {
+        if (gamepad1.right_trigger > 0)
+        {
+            launcher.setVelocity(LAUNCHER_TARGET_VELOCITY);
         }
-        else if (gamepad1.right_trigger_pressed){
-            bottomBarrel.setVelocity(LAUNCHER_TARGET_VELOCITY);
-        } else {
-            bottomBarrel.setVelocity(0);
-            topBarrel.setVelocity(0);
+        else
+        {
+            launcher.setVelocity(0);
         }
+
     }
 
+    // Change the speed of the launcher with the X and Y buttons
     public void updateTargetVelocity()
     {
         if (gamepad1.x)
