@@ -23,7 +23,6 @@ public class ballVision {
 
     public void update()
     {
-
         LLResult result = limelight.getLatestResult();
         telemetry.addData("test", result != null);
         if (result != null) {
@@ -43,5 +42,10 @@ public class ballVision {
                 telemetry.addData("Avg HSV", "H: %.1f, S: %.1f, V: %.1f", avgHue, avgSat, avgVal);
             }
         }
+    }
+
+    public string getDetectedColor()
+    {
+        return "none";
     }
 }

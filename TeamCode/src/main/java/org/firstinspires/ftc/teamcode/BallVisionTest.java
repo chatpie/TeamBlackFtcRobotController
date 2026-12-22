@@ -23,5 +23,4 @@ public class BallVisionTest extends OpMode {
     {
         vision.update();
     }
-
 }
